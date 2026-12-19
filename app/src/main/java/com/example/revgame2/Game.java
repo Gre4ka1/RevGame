@@ -108,7 +108,7 @@ public class Game {
         playerWhite.initAI();
 
 
-        ArrayList<Hex> centersOfFractions = Hex.initReputation();
+
 
 
         Bitmap soldierRedTexture = BitmapFactory.decodeResource(context.getResources(),R.drawable.soldier_red);
@@ -124,16 +124,18 @@ public class Game {
         Soldier.addTexturesForPlayer(players.get(4),soldierBlackTexture);
         Soldier.addTexturesForPlayer(players.get(5),soldierWhiteTexture);
 
+        ArrayList<Hex> centersOfFractions = Hex.initReputation();
+
         for (Hex h : centersOfFractions) {
-            Player player = playerRed;
-            for (Player p : players) {
-                if (h.getReputation(p.fraction)>=4){
+            //Player player = playerRed;
+            /*for (Player p : players) {
+                if (h.getReputation(p.fraction)>){
                     player=p;
                 }
-            }
+            }*/
 
-            h.setSquad(new Soldier(h,player));
-            player.addSquad(h.getSquad());
+            h.setSquad(new Soldier(h,h.getPrevailingPlayer()));
+            h.getPrevailingPlayer().addSquad(h.getSquad());
         }
         growRepRegions(centersOfFractions,4,3);
 

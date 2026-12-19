@@ -58,6 +58,18 @@ public class GameActivity extends AppCompatActivity {
             game.updateUI();
             binding.gameView.invalidate();
         });
+        binding.menuBackground.setOnClickListener(v -> {
+            setActivityState(ActivityState.Game);
+        });
+        binding.infoBackground.setOnClickListener(v -> {
+            setActivityState(ActivityState.Game);
+        });
+        binding.menuButton.setOnClickListener(v -> {
+            setActivityState(ActivityState.Menu);
+        });
+        binding.infoButton.setOnClickListener(v -> {
+            setActivityState(ActivityState.Info);
+        });
         binding.showReputationButton.setOnClickListener(v -> {
             game.showReputationFlag=!game.showReputationFlag;
             binding.reputationFractionView.setVisibility(game.showReputationFlag?View.VISIBLE:View.GONE);
@@ -206,6 +218,24 @@ public class GameActivity extends AppCompatActivity {
         game.updateUI();
         binding.gameView.invalidate();
     }
+    private void setActivityState(ActivityState state){
+        binding.menuBackground.setVisibility(View.GONE);
+        binding.infoBackground.setVisibility(View.GONE);
+
+        switch (state) {
+            case Game:
+                break;
+            case Menu:
+                binding.menuBackground.setVisibility(View.VISIBLE);
+                break;
+            case Info:
+                binding.infoBackground.setVisibility(View.VISIBLE);
+                break;
+        }
+    }
 
 
+}
+enum ActivityState {
+    Game,Menu,Info
 }
