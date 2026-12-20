@@ -1,13 +1,11 @@
 package com.example.revgame2.Entities;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
-import android.util.Size;
 
 import com.example.revgame2.ConstantManager;
 import com.example.revgame2.Entities.Buildings.Building;
@@ -33,42 +31,50 @@ public class Hex extends Entity{
     public float screenX,screenY;
     public float scaleKoef;
     public Rect rect;
+    private static Paint selectedPaint = new Paint();
     public ArrayList<Bitmap> trenchTextureList = new ArrayList<>();
     public static double stepY;
 
     private HashMap<Fraction,Double> reputation = new HashMap<>();
     public static HashMap<Player,Paint> reputationPaints = new HashMap<>();
     public static int SIZE_X;
-    public static double SIZE_Y; // double??
+    public static double SIZE_Y;
     public static double R;
-
+    private HexBackground background;
     public static ArrayList<Hex> moveDotHexList=new ArrayList<>();
     public static ArrayList<Hex> attackDotHexList=new ArrayList<>();
     private Path hexPath= new Path();
-    //private static Hex targetHex;
+
     public Relief relief;
 
     private Squad squad;
     private City city;
     private Building building;
-    public double hexScore=0;
     private static Random random = new Random();
 
+    static {
+        selectedPaint.setARGB(80,80,60,0);
+    }
 
-    public Hex(float x, float y, Relief relief) {
-        super(TextureManager.getInstance().getHexSTexture(relief), TextureManager.getInstance().getHexTexture(relief));
+
+    public Hex(float x, float y, Relief relief, HexBackground back) {
+        super(null,TextureManager.getInstance().hexBackgroundTextureMap.get(back));
         this.x = x;
         this.y = y;
-        int[] temp = getCubeCoords(x,y);
+        this.relief=relief;
+        this.background=back;
+        int[] temp = getCubeCords(x,y);
         this.xQ=temp[0];
         this.yQ=temp[1];
         this.zQ=temp[2];
-        this.relief=relief;
         hexes.add(this);
         if (paint==null) paint = new Paint();
 
     }
-    private static int[] getCubeCoords(float x, float y){
+    public enum HexBackground {
+        GRASS, DESERT, WATER;
+    }
+    private static int[] getCubeCords(float x, float y){
         int[] r = new int[3];
         x=x-SIZE_X/2f;
         y= (float) (y-SIZE_Y/2f);
@@ -91,7 +97,7 @@ public class Hex extends Entity{
 
         return r;
     }
-    private static double[] getDekartCoords(float xQ, float yQ) {
+    private static double[] getDekartCords(float xQ, float yQ) {
         double[] r = new double[2];
         r[0] = Math.sqrt(3)*R*(xQ+yQ/2);
         r[1] = 1.5*R*yQ;
@@ -100,12 +106,19 @@ public class Hex extends Entity{
 
 
     public void draw(Canvas canvas){
-        float[] screenCoord = Game.getInstance().getScreenCoordinates(x,y);
-        screenX = screenCoord[0];
-        screenY=screenCoord[1];
+        float[] screenCord = Game.getInstance().getScreenCoordinates(x,y);
+        screenX = screenCord[0];
+        screenY= screenCord[1];
         scaleKoef=Game.getInstance().scaleKoef;
         rect=new Rect((int) screenX, (int) screenY, (int) (screenX+SIZE_X*scaleKoef), (int) (screenY+ SIZE_Y*scaleKoef));
-        canvas.drawBitmap(texture, null, rect,paint);
+        canvas.drawBitmap(TextureManager.getInstance().hexBackgroundTextureMap.get(background), null, rect,paint);
+        canvas.drawBitmap(TextureManager.getInstance().hexReliefTextureMap.get(relief),null,rect,paint);
+        if (Entity.selectedEntity==this) drawSelected(canvas);
+        canvas.drawBitmap(TextureManager.getInstance().getOutlineTexture(),null,rect,paint);
+    }
+    public void drawSelected(Canvas canvas){
+        hexPath = getHexPath();
+        canvas.drawPath(hexPath,selectedPaint);
     }
 
     public void drawMoveDot(Canvas canvas){
@@ -121,7 +134,20 @@ public class Hex extends Entity{
         if (relief==Relief.WATER)
             return;
         //Game.getInstance().showReputationFraction= Fraction.RED;
-        hexPath.reset();
+        hexPath = getHexPath();
+
+        canvas.drawPath(hexPath,ConstantManager.paintRepMap.get(getReputation(Game.getInstance().showReputationFraction)));
+    }
+
+    @Override
+    public void select() {
+        super.select();
+        texture=noSelectedTexture;
+    }
+
+    private Path getHexPath(){
+        Path path = new Path();
+
         for (int i = 0;i<6;i++) {
             double angle = Math.toRadians((i * 60 + 90));
 
@@ -131,14 +157,13 @@ public class Hex extends Entity{
             xt=tempCoord[0];
             yt=tempCoord[1];
             if (i == 0) {
-                hexPath.moveTo(xt, yt);
+                path.moveTo(xt, yt);
             } else {
-                hexPath.lineTo(xt, yt);
+                path.lineTo(xt, yt);
             }
         }
-        hexPath.close();
-
-        canvas.drawPath(hexPath,ConstantManager.paintRepMap.get(getReputation(Game.getInstance().showReputationFraction)));
+        path.close();
+        return path;
     }
     public void drawBuilding(Canvas canvas){
         if (building!=null) {
@@ -148,8 +173,8 @@ public class Hex extends Entity{
 
 
     public static Hex getClickedHex(float cx, float cy){
-        int[] cubeCoords = getCubeCoords(cx,cy);
-        double[] coords = getDekartCoords(cubeCoords[0],cubeCoords[1]);
+        int[] cubeCoords = getCubeCords(cx,cy);
+        double[] coords = getDekartCords(cubeCoords[0],cubeCoords[1]);
         coords[0]+=SIZE_X/2d;
         coords[1]+=SIZE_Y/2d;
         if (coords[0]<=0 || coords[0]>= SIZE_X*Game.HEXES_IN_LINE ||
@@ -253,16 +278,6 @@ public class Hex extends Entity{
             }
             return;
         }*/
-
-    }
-
-    @Override
-    public void select() {
-        /*if (city!=null){
-            city.select();
-            return;
-        }*/
-        super.select();
 
     }
 
@@ -400,10 +415,7 @@ public class Hex extends Entity{
     public void removeForest(Player player){
         if (relief==Relief.FOREST){
             if (squad != null && squad.player==player && squad.speedLost>0){
-                relief=Relief.FIELD;
-                selectedTexture=TextureManager.getInstance().getHexSTexture(Relief.FIELD);
-                noSelectedTexture=TextureManager.getInstance().getHexTexture(Relief.FIELD);
-                texture=noSelectedTexture;
+                setRelief(Relief.FIELD);
                 player.addResurces(ConstantManager.REMOVE_FOREST_PRIZE);
                 squad.speedLost--;
             }
@@ -464,15 +476,21 @@ public class Hex extends Entity{
 
     public void setRelief(Relief relief) {
         this.relief = relief;
-        selectedTexture=TextureManager.getInstance().getHexSTexture(Relief.FIELD);
-        noSelectedTexture=TextureManager.getInstance().getHexTexture(Relief.FIELD);
-        texture=noSelectedTexture;
     }
     public void setCity(City city) {
         this.city = city;
     }
 
     public City getCity() {return city;}
+
+    public HexBackground getBackground() {
+        return background;
+    }
+
+    public void setBackground(HexBackground background) {
+        this.background = background;
+    }
+
     public int getReputation(Fraction fr){
         return reputation.get(fr).intValue();
     }
@@ -489,3 +507,4 @@ public class Hex extends Entity{
         return 0;
     }
 }
+

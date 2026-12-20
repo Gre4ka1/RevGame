@@ -18,6 +18,7 @@ import com.example.revgame2.Entities.Hex;
 import com.example.revgame2.Entities.Soldier;
 import com.example.revgame2.Entities.Squad;
 
+import java.net.HttpRetryException;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -70,12 +71,12 @@ public class Game {
 
         for (int i = 0; i < 204; i++) {
             if ((i/12)%2==0){
-                new Hex((float) (i%12*Hex.SIZE_X), (float) (i/12*stepY), Relief.values()[random.nextInt(Relief.values().length)]);
+                generateHex((float) (i%12*Hex.SIZE_X),(float) (i/12*stepY));
             }
             else {
                 if (i%12==11)
                     continue;
-                new Hex((float) (i%12*Hex.SIZE_X+stepX), (float) (i/12*stepY), Relief.values()[random.nextInt(Relief.values().length)]);
+                generateHex((float) (i%12*Hex.SIZE_X+stepX), (float) (i/12*stepY));
             }
             Hex h = Hex.hexes.get(Hex.hexes.size()-1);
             if (random.nextInt(10)==0 && h.relief!=Relief.WATER){
@@ -87,6 +88,9 @@ public class Game {
             }
         }
         numberOflines=(int)(1f*Hex.hexes.size()/HEXES_IN_LINE + 0.99);
+        smoothHexSurfaces();
+
+
 
         Player playerBlue = new Player(Fraction.BLUE);
         Player playerRed = new Player(Fraction.RED);
@@ -170,6 +174,36 @@ public class Game {
 
         updateUI();
     }
+    private void generateHex(float x, float y) {
+        int t1 = random.nextInt(8);
+        Relief r = Relief.FIELD;
+        if (t1<3) r=Relief.FIELD;
+        else if (t1<5) r=Relief.FOREST;
+        else if (t1<6) r=Relief.MOUNTAIN;
+        else if (t1<7) r=Relief.SWAMP;
+        else if (t1<8) r=Relief.WATER;
+
+
+        Hex.HexBackground back = r==Relief.WATER? Hex.HexBackground.WATER:(random.nextBoolean()?Hex.HexBackground.DESERT: Hex.HexBackground.GRASS);
+        new Hex(x, y, r, back);
+    }
+    private void smoothHexSurfaces(){
+        for(Hex hex:Hex.hexes){
+            if (hex.getBackground()== Hex.HexBackground.WATER) continue;
+            int desertCount = 0;
+            int grassCount = 0;
+            for(Hex h: hex.getNearestHexes()){
+                if (h.getBackground()== Hex.HexBackground.DESERT) desertCount++;
+                else if (h.getBackground()== Hex.HexBackground.GRASS) grassCount++;
+            }
+            if ((desertCount == 0 && grassCount > 0) ||
+                    (grassCount-desertCount>=2))
+                hex.setBackground(Hex.HexBackground.GRASS);
+            else if ((grassCount == 0 && desertCount > 0) ||
+                    (desertCount-grassCount>=2))
+                hex.setBackground(Hex.HexBackground.DESERT);
+        }
+    }
     private void growRepRegions(ArrayList<Hex> centers, int steps, int hexPerStep){
         HashMap<Hex,Fraction> firstRepMap = new HashMap<>();
         ArrayList<ArrayList<Hex>> borderArrays = new ArrayList<>();
@@ -234,11 +268,7 @@ public class Game {
         }
 
 
-        Hex.moveDotHexList.clear();
-        Hex.attackDotHexList.clear();
-        if (Entity.selectedEntity!=null)
-            Entity.selectedEntity.texture=Entity.selectedEntity.noSelectedTexture;
-        Entity.selectedEntity=null;
+        Entity.unselect();
         updateUI();
     }
 

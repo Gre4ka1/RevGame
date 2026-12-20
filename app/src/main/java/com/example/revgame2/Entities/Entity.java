@@ -22,14 +22,9 @@ public class Entity {
 
 
     public void select(){
-
-        if (selectedEntity!=null)
-            selectedEntity.texture=selectedEntity.noSelectedTexture;
+        unselect();
         texture=selectedTexture;
         selectedEntity=this;
-
-        Hex.moveDotHexList.clear();
-        Hex.attackDotHexList.clear();
         Game.getInstance().selectState(this);
     }
     public static void unselect(){

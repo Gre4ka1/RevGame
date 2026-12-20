@@ -21,7 +21,7 @@ public class City extends Unit{
     public void draw(Canvas canvas) {
         //super.draw(canvas);
         screenCoords= Game.getInstance().getScreenCoordinates(hex.getX(),hex.getY());
-        if (Entity.selectedEntity==hex) {
+        /*if (Entity.selectedEntity==hex) {
             if (level == 1) {
                 canvas.drawBitmap(TextureManager.getInstance().getCity1STexture(), null, hex.rect, paint);
             } else if (level == 2) {
@@ -37,6 +37,13 @@ public class City extends Unit{
             } else if (level == 3) {
                 canvas.drawBitmap(TextureManager.getInstance().getCity3Texture(), null, hex.rect, paint);
             }
+        }*/
+        if (level == 1) {
+            canvas.drawBitmap(TextureManager.getInstance().getCity1Texture(), null, hex.rect, paint);
+        } else if (level == 2) {
+            canvas.drawBitmap(TextureManager.getInstance().getCity2Texture(), null, hex.rect, paint);
+        } else if (level == 3) {
+            canvas.drawBitmap(TextureManager.getInstance().getCity3Texture(), null, hex.rect, paint);
         }
     }
     public void tryUpgrade(Player player){
